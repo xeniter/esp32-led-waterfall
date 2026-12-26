@@ -24,3 +24,6 @@ bool burst_serial_stop_requested(void);
  * owns the receiver: the other gets "ERR busy" until the owner sends RELEASE
  * or stays silent for five seconds. RELEASE itself is answered here. */
 void burst_serial_serve(void (*handle)(char *line));
+/* Called repeatedly while no port owns the receiver. It must return within a
+ * few milliseconds and yield to other tasks itself. */
+void burst_serial_set_idle(void (*idle)(void));

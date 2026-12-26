@@ -1,3 +1,18 @@
+# ESP32 LED Waterfall
+
+A stand-alone 2.4 GHz spectrum waterfall for the ESP32-C3 on the
+[10x20 LED panel](https://github.com/hackwinkel/10x20_LED_screen). The panel
+receives raw IQ samples itself: no PC and no extra radio hardware.
+
+**Build, buttons and details: [WATERFALL.md](WATERFALL.md) (German).** The code is in
+`main/waterfall/`.
+
+This is a modified version of [ESP-SDR](https://github.com/ESPARGOS/esp-sdr) by
+the ESPARGOS project, December 2026, under the same GPL-3.0-or-later license. It
+is not affiliated with ESPARGOS. The original README follows.
+
+---
+
 # ESP-SDR firmware
 
 <img src="docs/espargos-logo.png" width="40%" align="right" alt="ESPARGOS logo">

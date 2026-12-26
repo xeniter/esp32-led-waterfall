@@ -74,7 +74,9 @@ static void tune_rx(unsigned mhz) {
     if (!channel) phy_set_freq(plan.mhz, plan.offset_khz);
 }
 #define send_bytes burst_serial_send
+static bool quiet; /* no host is listening: do not wait for the serial port */
 static void reply(const char *s) {
+    if (quiet) return;
     (void)send_bytes(s, strlen(s));
 }
 #include "burst_gain.h"
@@ -166,8 +168,15 @@ static bool capture(unsigned n, unsigned divider, unsigned format) {
 #define BURST_ID       "C3SDR"
 #define BURST_MAX_RATE 6
 #include "burst_commands.h"
+#if CONFIG_ESP_SDR_WATERFALL
+#include "waterfall_c3.h"
+#endif
 
 static void handle_command(char *line) {
+#if CONFIG_ESP_SDR_WATERFALL
+    if (wf_command(line)) return;
+    wf_suspend();
+#endif
     if (burst_version_command(line)) return;
     if (burst_gpio_command(line)) return;
 #ifdef RING_PROBE
@@ -229,5 +238,9 @@ void app_main(void) {
     (void)usb_serial_jtag_wait_tx_done(pdMS_TO_TICKS(100));
     ESP_ERROR_CHECK(usb_serial_jtag_driver_uninstall());
     burst_serial_init();
+#if CONFIG_ESP_SDR_WATERFALL
+    wf_init();
+    burst_serial_set_idle(wf_poll);
+#endif
     burst_serial_serve(handle_command);
 }

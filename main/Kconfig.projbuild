@@ -1,3 +1,16 @@
+menu "ESP-SDR LED waterfall"
+
+    config ESP_SDR_WATERFALL
+        bool "2.4 GHz waterfall on the 10x20 WS2812 panel"
+        depends on IDF_TARGET_ESP32C3
+        default n
+        help
+            Shows 2402-2482 MHz on github.com/hackwinkel/10x20_LED_screen while
+            no host uses the serial port. Uses GPIO 10 for the LEDs and GPIO 3,
+            4, 6 and 7 for the buttons.
+
+endmenu
+
 menu "ESP-SDR transport"
 
     config ESP_SDR_UART_ENABLED

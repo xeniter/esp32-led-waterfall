@@ -247,6 +247,11 @@ static void serve_reply(const char *text) {
     (void)burst_serial_send(text, strlen(text));
 }
 
+static void (*idle_task)(void);
+void burst_serial_set_idle(void (*idle)(void)) {
+    idle_task = idle;
+}
+
 void burst_serial_serve(void (*handle)(char *line)) {
     char line[128];
     int owner = -1;
@@ -255,7 +260,10 @@ void burst_serial_serve(void (*handle)(char *line)) {
         if (esp_timer_get_time() >= lease_deadline) owner = -1;
         int status = burst_serial_poll_line(line, sizeof(line));
         if (!status) {
-            vTaskDelay(1);
+            if (idle_task && owner < 0)
+                idle_task();
+            else
+                vTaskDelay(1);
             continue;
         }
         int port = burst_serial_port();
