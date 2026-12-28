@@ -9,6 +9,14 @@ menu "ESP-SDR LED waterfall"
             no host uses the serial port. Uses GPIO 10 for the LEDs and GPIO 3,
             4, 6 and 7 for the buttons.
 
+    config ESP_SDR_WATERFALL_RING
+        bool "Ring of 24 WS2812 LEDs instead of the panel"
+        depends on ESP_SDR_WATERFALL
+        default n
+        help
+            Shows the live spectrum, 2402 to 2482 MHz once around the ring. For
+            an ESP32-C3 SuperMini: LED data on GPIO 5, BOOT button (GPIO 9).
+
 endmenu
 
 menu "ESP-SDR transport"

@@ -47,7 +47,9 @@ static uint64_t excluded_pins(void) {
 #elif CONFIG_IDF_TARGET_ESP32S2
     mask |= PIN(USBPHY_DM_NUM) | PIN(USBPHY_DP_NUM);
 #endif
-#if CONFIG_ESP_SDR_WATERFALL
+#if CONFIG_ESP_SDR_WATERFALL_RING
+    mask |= PIN(5) | PIN(9); /* LED data and BOOT button */
+#elif CONFIG_ESP_SDR_WATERFALL
     mask |= PINS(3, 4) | PINS(6, 7) | PIN(10); /* panel buttons and LED data */
 #endif
 #if CONFIG_ESP_SDR_UART_ENABLED

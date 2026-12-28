@@ -15,10 +15,16 @@
 
 /* Settings after power-on, as chosen on the panel ("WF?" prints the current
  * ones). WF_DEFAULT_MANUAL 0 starts with automatic gain instead. */
+#if CONFIG_ESP_SDR_WATERFALL_RING
+#define WF_DEFAULT_MANUAL     0
+#define WF_DEFAULT_BRIGHTNESS 1u /* index into wf_brightness */
+#define WF_DEFAULT_SPEED      1u /* index into wf_row_ms */
+#else
 #define WF_DEFAULT_MANUAL     1
-#define WF_DEFAULT_GAIN       54u
 #define WF_DEFAULT_BRIGHTNESS 2u /* index into wf_brightness */
 #define WF_DEFAULT_SPEED      3u /* index into wf_row_ms */
+#endif
+#define WF_DEFAULT_GAIN       54u
 #define WF_DEFAULT_PALETTE    1u /* 0 heat, 1 fire, 2 green */
 /* Black level per column in dB for manual gain: the FLOOR line of "WF?". */
 #define WF_DEFAULT_FLOOR {33, 33, 34, 35, 37, 38, 35, 35, 35, 39}
@@ -52,14 +58,26 @@ static struct {
         .palette = WF_DEFAULT_PALETTE};
 
 static const uint8_t wf_brightness[] = {12, 24, 48, 96};
+#if CONFIG_ESP_SDR_WATERFALL_RING
+static const uint16_t wf_row_ms[] = {30, 60, 150, 600}; /* averaging time */
+#else
 static const uint16_t wf_row_ms[] = {15, 30, 60, 120, 500};
+#endif
 #define WF_COUNT(a) (sizeof(a) / sizeof((a)[0]))
 /* Rows at least this long scroll smoothly instead of jumping by whole LEDs. */
 #define WF_SMOOTH_MS 60u
-#define WF_FRAME_US  15000
+#if CONFIG_ESP_SDR_WATERFALL_RING
+#define WF_FRAME_US 8000
+#else
+#define WF_FRAME_US 15000
+#endif
 
 static bool wf_smooth(void) {
+#if CONFIG_ESP_SDR_WATERFALL_RING
+    return true; /* pictures do not depend on rows */
+#else
     return wf_row_ms[wf.speed] >= WF_SMOOTH_MS;
+#endif
 }
 
 static void wf_draw(void) {
@@ -93,6 +111,10 @@ static void wf_init(void) {
     (void)wf_tables();
     /* Colour ramp for a moment: tells an LED problem from a radio problem. */
     for (unsigned y = 0; y < WF_ROWS; y++) memset(wf.state.level[y], 255 - y * 255 / (WF_ROWS - 1), WF_COLS);
+#if CONFIG_ESP_SDR_WATERFALL_RING
+    /* On the ring it also shows where the band starts and which way it goes. */
+    for (unsigned c = 0; c < WF_COLS; c++) wf.state.level[0][c] = (uint8_t)(10 + c * 245 / (WF_COLS - 1));
+#endif
     wf_draw();
     vTaskDelay(pdMS_TO_TICKS(700));
     memset(&wf.state, 0, sizeof(wf.state));
@@ -134,6 +156,9 @@ static void wf_analyze(const uint32_t *words) {
     float power[WF_COLS];
     int peak = wf_power(words, WF_BLOCKS, power);
     wf_row_add(&wf.row, power);
+#if CONFIG_ESP_SDR_WATERFALL_RING
+    wf_panel_capture(power, wf.state.floor_valid ? wf.state.floor : NULL, wf_row_ms[wf.speed]);
+#endif
     wf.agc.captures++;
     if (peak >= WF_CLIP) wf.agc.clipped++;
     if (peak > wf.agc.peak) wf.agc.peak = peak;
@@ -233,7 +258,14 @@ static bool wf_command(const char *line) {
              wf.active && gain_mode == GAIN_HARDWARE, wf.failed_total, wf_brightness[wf.brightness], wf_row_ms[wf.speed],
              wf.palette, wf.capture_us, wf.analysis_us, wf.frames, wf.draw_us);
     reply(h);
-    int used = snprintf(h, sizeof(h), "FLOOR");
+    int used;
+#if CONFIG_ESP_SDR_WATERFALL_RING
+    used = snprintf(h, sizeof(h), "RING");
+    for (unsigned c = 0; c < WF_COLS; c++) used += snprintf(h + used, sizeof(h) - used, " %u", wf_panel_level(c));
+    snprintf(h + used, sizeof(h) - used, "\n");
+    reply(h);
+#endif
+    used = snprintf(h, sizeof(h), "FLOOR");
     for (unsigned c = 0; c < WF_COLS; c++)
         used += snprintf(h + used, sizeof(h) - used, " %d", (int)lrintf(wf.state.floor[c]));
     snprintf(h + used, sizeof(h) - used, "\n");

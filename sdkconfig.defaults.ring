@@ -1,0 +1,3 @@
+# Use after sdkconfig.defaults.esp32c3, see WATERFALL.md
+CONFIG_ESP_SDR_WATERFALL=y
+CONFIG_ESP_SDR_WATERFALL_RING=y

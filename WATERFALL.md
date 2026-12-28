@@ -42,6 +42,25 @@ heller. Am empfindlichsten ist der Empfänger etwa bei Stufe 57 bis 69. Ab etwa 
 
 Die Farben sind gammakorrigiert (2,2, `WF_GAMMA` in `main/waterfall/waterfall_core.h`).
 
+## Variante: LED-Ring
+
+Für einen ESP32-C3 SuperMini mit einem Ring aus 24 WS2812-LEDs: 5V an 5V, G an GND,
+Pin 5 an DI. Das Band 2402 bis 2482 MHz liegt einmal rund um den Ring, gut 3 MHz pro LED. Es
+beginnt bei der LED neben DI und läuft in Richtung DO. Gezeigt wird die
+durchschnittliche Belegung, verglichen mit dem Rest des Bandes: aus oder dunkelrot
+wenig, dann orange, gelb und weiß für den vollsten Bereich. WLAN-Kanal 1 liegt auf den
+LEDs 1 bis 6, Kanal 6 auf 8 bis 14, Kanal 11 auf 16 bis 21.
+
+Beim Einschalten zeigt ein Farbverlauf kurz den Anfang (rot) und das Ende (weiß).
+
+Taster BOOT: kurz drücken ändert die Helligkeit (4 Stufen), 0,6 s halten die
+Mittelungszeit (30, 60, 150 oder 600 ms). Nach dem Einschalten: Stufe 2, 60 ms, Gain
+automatisch.
+
+Bauen wie unten, aber mit `-B build-ring`, `-DSDKCONFIG=build-ring/sdkconfig` und
+`sdkconfig.defaults.ring` statt `sdkconfig.defaults.waterfall`. Flashen mit
+`BUILD=build-ring tools/flash_waterfall.sh`.
+
 ## Stromversorgung
 
 Das Panel getrennt mit 5 V versorgen, nicht über den USB-Anschluss des ESP32-C3.

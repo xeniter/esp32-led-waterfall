@@ -1,15 +1,17 @@
 /* Waterfall logic without hardware dependencies, so it also runs in host tests.
  *
  * One capture at 80 MS/s centred on 2442 MHz spans 2402..2482 MHz. An 80-point
- * FFT gives 1 MHz bins, so every 8 MHz column is exactly eight bins. */
+ * FFT gives 1 MHz bins, so every 8 MHz column of the panel is eight bins. */
 #pragma once
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 
-#define WF_COLS       10u
-#define WF_ROWS       20u
+#ifndef WF_COLS /* ring_core.h has its own */
+#define WF_COLS 10u
+#define WF_ROWS 20u
+#endif
 #define WF_LEDS       (WF_COLS * WF_ROWS)
 #define WF_FFT        80u
 #define WF_CENTER_MHZ 2442u
@@ -75,6 +77,7 @@ typedef struct {
     int16_t window[WF_FFT];   /* Hann, Q12 */
     uint8_t input[16][5];     /* sample order of the 5 x 16 prime-factor FFT */
     uint8_t column[5][16];    /* display column of its output order */
+    uint8_t bins[WF_COLS];    /* FFT bins per display column */
     wf_complex_t twiddle[16]; /* W16^(m n) at [4 m + n], Q12 */
 } wf_tables_t;
 
@@ -87,6 +90,7 @@ static inline const wf_tables_t *wf_tables(void) {
         for (unsigned a = 0; a < 5; a++) {
             t.input[b][a] = (uint8_t)((16 * a + 5 * b) % WF_FFT);
             t.column[a][b] = (uint8_t)wf_column((16 * a + 65 * b) % WF_FFT);
+            t.bins[t.column[a][b]]++;
         }
     for (unsigned m = 0; m < 4; m++)
         for (unsigned n = 0; n < 4; n++) {
@@ -152,8 +156,7 @@ static inline int wf_power(const uint32_t *words, unsigned blocks, float power[W
             }
         }
     }
-    const float scale = 1.0f / (float)(blocks * (WF_FFT / WF_COLS));
-    for (unsigned c = 0; c < WF_COLS; c++) power[c] = (float)sum[c] * scale;
+    for (unsigned c = 0; c < WF_COLS; c++) power[c] = (float)sum[c] / (float)(blocks * t->bins[c]);
     return high > -low ? high : -low;
 }
 
